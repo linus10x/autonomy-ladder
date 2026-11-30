@@ -46,24 +46,33 @@
         <input type="hidden" name="ts" id="lead-ts" value="">
         <div style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden"><label for="website">Leave this empty</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
         <div class="cap-field">
-          <label for="name">Name (optional)</label>
-          <input id="name" name="name" type="text" maxlength="120" autocomplete="name">
+          <label for="name">Name</label>
+          <input id="name" name="name" type="text" required maxlength="120" autocomplete="name" pattern="(?=\S)(?=.*\S$)(?=.*\p{L}).+" aria-describedby="name-error">
+          <p class="field-error" id="name-error" role="alert" hidden></p>
         </div>
         <div class="cap-field">
           <label for="email">Email</label>
-          <input id="email" name="email" type="email" required maxlength="120" autocomplete="email">
+          <input id="email" name="email" type="email" required maxlength="120" autocomplete="email" inputmode="email" pattern="[^\s@]+@[^\s@]+\.[^\s@]+" aria-describedby="email-error">
+          <p class="field-error" id="email-error" role="alert" hidden></p>
+        </div>
+        <div class="cap-field full">
+          <label for="company">Company</label>
+          <input id="company" name="company" type="text" required maxlength="120" autocomplete="organization" pattern="(?=\S)(?=.*\S$)(?=.*\p{L}).+" aria-describedby="company-error">
+          <p class="field-error" id="company-error" role="alert" hidden></p>
         </div>
         <div class="cap-field">
-          <label for="role">Role (optional)</label>
-          <input id="role" name="role" type="text" maxlength="80" autocomplete="organization-title">
+          <label for="role">Role</label>
+          <input id="role" name="role" type="text" required maxlength="80" autocomplete="organization-title" pattern="(?=\S)(?=.*\S$)(?=.*\p{L}).+" aria-describedby="role-error">
+          <p class="field-error" id="role-error" role="alert" hidden></p>
         </div>
         <div class="cap-field">
-          <label for="firm_type">Firm type (optional)</label>
-          <input id="firm_type" name="firm_type" type="text" maxlength="80">
+          <label for="firm_type">Firm type</label>
+          <input id="firm_type" name="firm_type" type="text" required maxlength="80" pattern="(?=\S)(?=.*\S$)(?=.*\p{L}).+" aria-describedby="firm_type-error">
+          <p class="field-error" id="firm_type-error" role="alert" hidden></p>
         </div>
         <div class="cap-field full">
           <label for="interest">Interest</label>
-          <select id="interest" name="interest" required>
+          <select id="interest" name="interest" required aria-describedby="interest-error">
             <option value="" disabled selected>Select</option>
             <option value="self-score">Free self-score</option>
             <option value="libraries">Open libraries</option>
@@ -72,10 +81,12 @@
             <option value="services">Services / advisory</option>
             <option value="unsure">Not sure yet</option>
           </select>
+          <p class="field-error" id="interest-error" role="alert" hidden></p>
         </div>
         <div class="cap-field full">
           <label for="notes">Notes (optional)</label>
-          <input id="notes" name="notes" type="text" maxlength="1000">
+          <input id="notes" name="notes" type="text" maxlength="1000" pattern="(?=\S)(?=.*\S$).+" aria-describedby="notes-error">
+          <p class="field-error" id="notes-error" role="alert" hidden></p>
         </div>
         <button type="submit" data-event="cta_leads_submit">Store the request</button>
       </form>
@@ -88,6 +99,7 @@
     <p class="fineprint">Reference framework, not legal advice. No postal address. © 2026.</p>
   </footer>
 </div>
+<script src="/assets/form-validate.js" defer></script>
 <script src="/assets/collect.js" defer></script>
 </body>
 </html>

@@ -137,8 +137,9 @@
   .cap-form input:focus,.cap-form select:focus{outline:2px solid var(--gold-soft); outline-offset:1px; border-color:var(--gold-ink)}
   .cap-other{margin-top:8px}
   .cap-other[hidden]{display:none}
-  .cap-error{font-size:12.5px; color:#b3261e; font-weight:600; margin:6px 0 0}
-  .cap-error[hidden]{display:none}
+  .cap-error,.field-error{font-size:12.5px; color:#9f1d16; font-weight:600; margin:0}
+  .cap-error[hidden],.field-error[hidden]{display:none}
+  .cap-form input[aria-invalid="true"],.cap-form select[aria-invalid="true"]{border-color:#9f1d16}
   .cap-form button{grid-column:1 / -1; display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:12px 20px; border:1px solid #0f2440; border-radius:8px; background:#0f2440; color:#fff; font-weight:600; font-size:15px; cursor:pointer; margin-top:2px; -webkit-print-color-adjust:exact; print-color-adjust:exact}
   .cap-form button:hover{background:#0c1d34}
   .capture .privacy{font-size:12.5px; color:#5b6b7e; margin:14px 0 0; max-width:58ch}
@@ -429,15 +430,27 @@
     <div class="capture">
       <h3>Get your tier benchmark and the board-ready brief</h3>
       <p class="sub">The repos above are public. This is the part they aren&#8217;t: where your scored tier sits against the peer band for your firm type, plus a one-page brief written for the board. It covers the override question, the audit-chain question, and the deadline that applies to you. I send it to whatever inbox you use.</p>
-      <form class="cap-form" id="capForm" action="https://app.kit.com/forms/9506738/subscriptions" method="post">
+      <form class="cap-form" id="capForm" action="/api/subscribe" method="post" accept-charset="utf-8">
         <input type="hidden" name="success_url" value="https://autonomy-ladder.io/thank-you?subscribed=1">
-        <div class="cap-field full">
+        <input type="hidden" name="fields[source]" value="assessment">
+        <div class="cap-field">
+          <label for="cap-name">Name</label>
+          <input type="text" id="cap-name" name="first_name" autocomplete="name" required maxlength="120" pattern="(?=\S)(?=.*\S$)(?=.*\p{L}).+" aria-describedby="cap-name-error">
+          <p class="field-error" id="cap-name-error" role="alert" hidden></p>
+        </div>
+        <div class="cap-field">
           <label for="cap-email">Email</label>
-          <input type="email" id="cap-email" name="email_address" placeholder="you@anywhere.com" autocomplete="email" inputmode="email" required>
+          <input type="email" id="cap-email" name="email_address" placeholder="you@anywhere.com" autocomplete="email" inputmode="email" required maxlength="120" pattern="[^\s@]+@[^\s@]+\.[^\s@]+" aria-describedby="cap-email-error">
+          <p class="field-error" id="cap-email-error" role="alert" hidden></p>
+        </div>
+        <div class="cap-field full">
+          <label for="cap-company">Company</label>
+          <input type="text" id="cap-company" name="fields[company]" autocomplete="organization" required maxlength="120" pattern="(?=\S)(?=.*\S$)(?=.*\p{L}).+" aria-describedby="cap-company-error">
+          <p class="field-error" id="cap-company-error" role="alert" hidden></p>
         </div>
         <div class="cap-field">
           <label for="cap-role">Your role</label>
-          <select id="cap-role" name="fields[role]" required>
+          <select id="cap-role" name="fields[role]" required aria-describedby="cap-role-error">
             <option value="" disabled selected>Select&#8230;</option>
             <option>CTO / CIO</option>
             <option>Chief AI Officer</option>
@@ -447,11 +460,13 @@
             <option>Board member / Advisor</option>
             <option value="Other">Other</option>
           </select>
-          <input class="cap-other" type="text" id="cap-role-other" placeholder="Please specify your role" aria-label="Specify your role" hidden>
+          <p class="field-error" id="cap-role-error" role="alert" hidden></p>
+          <input class="cap-other" type="text" id="cap-role-other" placeholder="Please specify your role" aria-label="Specify your role" maxlength="80" pattern="(?=\S)(?=.*\S$)(?=.*\p{L}).+" aria-describedby="cap-role-other-error" hidden>
+          <p class="field-error" id="cap-role-other-error" role="alert" hidden></p>
         </div>
         <div class="cap-field">
           <label for="cap-firm">Firm type</label>
-          <select id="cap-firm" name="fields[firm_type]" required>
+          <select id="cap-firm" name="fields[firm_type]" required aria-describedby="cap-firm-error">
             <option value="" disabled selected>Select&#8230;</option>
             <option>Private Capital — wealth / alts / buy-side</option>
             <option>PE / VC firm</option>
@@ -461,11 +476,13 @@
             <option>Insurer / payer</option>
             <option value="Other regulated">Other regulated</option>
           </select>
-          <input class="cap-other" type="text" id="cap-firm-other" placeholder="Please specify your firm type" aria-label="Specify your firm type" hidden>
+          <p class="field-error" id="cap-firm-error" role="alert" hidden></p>
+          <input class="cap-other" type="text" id="cap-firm-other" placeholder="Please specify your firm type" aria-label="Specify your firm type" maxlength="80" pattern="(?=\S)(?=.*\S$)(?=.*\p{L}).+" aria-describedby="cap-firm-other-error" hidden>
+          <p class="field-error" id="cap-firm-other-error" role="alert" hidden></p>
         </div>
         <div class="cap-field full">
           <label for="cap-claimed">Level you claim</label>
-          <select id="cap-claimed" name="fields[claimed_level]" required>
+          <select id="cap-claimed" name="fields[claimed_level]" required aria-describedby="cap-claimed-error">
             <option value="" disabled selected>Select the level you claim today</option>
             <option>A0 Informational</option>
             <option>A1 Assisted</option>
@@ -473,6 +490,7 @@
             <option>A3 Supervised Autonomous</option>
             <option>A4 Production Autonomous</option>
           </select>
+          <p class="field-error" id="cap-claimed-error" role="alert" hidden></p>
         </div>
         <input type="hidden" id="cap-started" name="fields[diagnostic_started]" value="no">
         <input type="hidden" id="cap-completed" name="fields[diagnostic_completed]" value="no">
@@ -495,10 +513,10 @@
           form.addEventListener("submit",function(){
             pairs.forEach(function(p){
               var sel=document.getElementById(p[0]), oth=document.getElementById(p[1]);
-              if(sel.value===p[2] && oth.value.trim()){
+              if(sel.value===p[2] && oth.value && oth.value===oth.value.trim()){
                 sel.removeAttribute("name");
                 var h=document.createElement("input");
-                h.type="hidden"; h.name="fields["+p[3]+"]"; h.value=oth.value.trim();
+                h.type="hidden"; h.name="fields["+p[3]+"]"; h.value=oth.value;
                 form.appendChild(h);
               }
             });
@@ -748,6 +766,7 @@
   });
 })();
 </script>
+<script src="/assets/form-validate.js" defer></script>
 <script src="/assets/collect.js" defer></script>
 </body>
 </html>

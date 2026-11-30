@@ -298,82 +298,268 @@ def sitemap_robots_conflicts(robots_text, urls, agents=None):
     return found
 
 
-def main():
-    pages = sorted(
-        p for p in ROOT.rglob("*.html")
-        if ".git" not in p.parts and "tools" not in p.parts and not is_gsc_file(p)
-    )
+HOSTS = [
+    {
+        "origin": "https://autonomy-ladder.io",
+        "root": ROOT,
+        "skip": {"sites", "tools", "tests", "functions", "workers", "shared", "ops", ".github"},
+        "primary": True,
+    },
+    {
+        "origin": "https://autonomy-ladder.com",
+        "root": ROOT / "sites" / "autonomy-ladder.com",
+        "skip": set(),
+        "primary": False,
+    },
+    {
+        "origin": "https://autonomyladder.io",
+        "root": ROOT / "sites" / "autonomyladder.io",
+        "skip": set(),
+        "primary": False,
+    },
+]
+
+
+def _host_pages(spec):
+    root = spec["root"]
+    pages = []
+    for path in sorted(root.rglob("*.html")):
+        if ".git" in path.parts or is_gsc_file(path):
+            continue
+        rel = path.relative_to(root)
+        if spec["skip"] & set(rel.parts):
+            continue
+        pages.append(path)
+    return pages
+
+
+def pattern_rejects_padding(pattern):
+    if not pattern:
+        return False
+    return "(?=\\S)" in pattern or pattern.startswith("\\S") or "[^\\s" in pattern
+
+
+class LeadFormParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.forms = []
+        self._form = None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "form":
+            self._form = {"action": a.get("action") or "", "fields": [], "errors": set()}
+            self.forms.append(self._form)
+        elif self._form is not None and tag in ("input", "select", "textarea"):
+            self._form["fields"].append({
+                "name": a.get("name") or "",
+                "type": (a.get("type") or ("select" if tag == "select" else "text")).lower(),
+                "required": "required" in a,
+                "pattern": a.get("pattern") or "",
+                "describedby": a.get("aria-describedby") or "",
+            })
+        elif self._form is not None and tag == "p" and "field-error" in (a.get("class") or "").split():
+            if a.get("role") == "alert" and a.get("id"):
+                self._form["errors"].add(a.get("id"))
+
+    def handle_endtag(self, tag):
+        if tag == "form":
+            self._form = None
+
+
+LEAD_REQUIRED = {
+    "/api/leads": [
+        ("name", "text"),
+        ("email", "email"),
+        ("company", "text"),
+        ("role", "text"),
+        ("firm_type", "text"),
+        ("interest", "select"),
+    ],
+    "/api/subscribe": [
+        ("first_name", "text"),
+        ("email_address", "email"),
+        ("fields[company]", "text"),
+        ("fields[role]", "select"),
+        ("fields[firm_type]", "select"),
+    ],
+}
+
+
+def lead_form_problems(where, html):
+    parser = LeadFormParser()
+    parser.feed(html)
+    problems = []
+    saw_lead = False
+    for form in parser.forms:
+        action = form["action"]
+        if "kit.com" in action:
+            problems.append(f"{where}: lead form posts to Kit before the server check")
+            continue
+        emailish = any(field["type"] == "email" or field["name"] in ("email", "email_address") for field in form["fields"])
+        if action not in LEAD_REQUIRED:
+            if emailish:
+                problems.append(f"{where}: email form action {action!r} is not a validating endpoint")
+            continue
+        saw_lead = True
+        by_name = {field["name"]: field for field in form["fields"]}
+        for name, kind in LEAD_REQUIRED[action]:
+            field = by_name.get(name)
+            if field is None:
+                problems.append(f"{where}: form {action} missing {name}")
+                continue
+            if not field["required"]:
+                problems.append(f"{where}: {name} is not required")
+            if kind == "email" and field["type"] != "email":
+                problems.append(f"{where}: {name} must be type=email")
+            if kind != "select" and not pattern_rejects_padding(field["pattern"]):
+                problems.append(f"{where}: {name} pattern does not reject surrounding whitespace")
+            err_id = field["describedby"]
+            if not err_id or err_id not in form["errors"]:
+                problems.append(f"{where}: {name} has no inline error")
+        if "/assets/form-validate.js" not in html:
+            problems.append(f"{where}: lead form is missing form-validate.js")
+    if saw_lead and not problems:
+        return []
+    return problems
+
+
+def check_lead_forms(root=ROOT):
+    problems = []
+    for path in sorted(root.rglob("*.html")):
+        if ".git" in path.parts or is_gsc_file(path):
+            continue
+        where = path.relative_to(root).as_posix()
+        problems.extend(lead_form_problems(where, path.read_text(encoding="utf-8")))
+    for rel in ("workers/leads.js", "functions/api/leads.js", "shared/subscribe-handler.js"):
+        text = (root / rel).read_text(encoding="utf-8")
+        if "if (!parsed.ok) return" not in text:
+            problems.append(f"{rel} does not stop before save or forward when validation fails")
+    subscribe = (root / "shared" / "subscribe-handler.js").read_text(encoding="utf-8")
+    if subscribe.find("validateSubscribe(") < 0 or subscribe.find("validateSubscribe(") > subscribe.find("fetch("):
+        problems.append("subscribe handler can forward to Kit before validateSubscribe")
+    shared = (root / "shared" / "lead-fields.js").read_text(encoding="utf-8")
+    if "cannot start or end with a space" not in shared:
+        problems.append("shared/lead-fields.js does not reject surrounding whitespace")
+    for key in ("name", "email", "company", "role", "firm_type"):
+        if f'"{key}"' not in shared and f"'{key}'" not in shared:
+            problems.append(f"shared/lead-fields.js does not mention {key}")
+    return problems
+
+
+def check_host(spec):
+    origin = spec["origin"]
+    host = urlsplit(origin).netloc
+    root = spec["root"]
+    problems = []
     titles = {}
     locs = set()
-    for f in pages:
-        raw = f.read_text(encoding="utf-8")
-        p = Page()
-        p.feed(raw)
-        where = f.relative_to(ROOT).as_posix()
-        if not p.title.strip():
-            fail(f"{where}: missing title")
-        titles.setdefault(p.title.strip(), []).append(where)
-        desc = p.meta.get("description", "")
+    pages = _host_pages(spec)
+    if not pages:
+        problems.append(f"{host}: no pages")
+    for path in pages:
+        raw = path.read_text(encoding="utf-8")
+        page = Page()
+        page.feed(raw)
+        where = f"{host}/{path.relative_to(root).as_posix()}"
+        if not page.title.strip():
+            problems.append(f"{where}: missing title")
+        titles.setdefault(page.title.strip(), []).append(where)
+        desc = page.meta.get("description", "")
         if not 50 <= len(desc) <= 170:
-            fail(f"{where}: meta description length {len(desc)}")
-        noindex = "noindex" in p.meta.get("robots", "")
-        if not p.canonical or not p.canonical.startswith(ORIGIN):
-            fail(f"{where}: canonical {p.canonical!r}")
+            problems.append(f"{where}: meta description length {len(desc)}")
+        noindex = "noindex" in page.meta.get("robots", "")
+        canonical = page.canonical or ""
+        if urlsplit(canonical).netloc != host:
+            problems.append(f"{where}: canonical {canonical!r}")
         elif not noindex:
-            locs.add(p.canonical)
+            locs.add(canonical)
         for key in ("og:title", "og:description", "og:url", "og:image", "twitter:card", "twitter:title", "twitter:description", "twitter:image"):
-            if not p.meta.get(key):
-                fail(f"{where}: missing {key}")
-        if p.meta.get("og:image") and not p.meta.get("og:image:alt"):
-            fail(f"{where}: missing og:image:alt")
-        if p.meta.get("og:url") and p.meta.get("og:url") != p.canonical:
-            fail(f"{where}: og:url does not match canonical")
-        for alt in p.imgs:
+            if not page.meta.get(key):
+                problems.append(f"{where}: missing {key}")
+        if page.meta.get("og:image") and not page.meta.get("og:image:alt"):
+            problems.append(f"{where}: missing og:image:alt")
+        if page.meta.get("og:url") and page.meta.get("og:url") != page.canonical:
+            problems.append(f"{where}: og:url does not match canonical")
+        for alt in page.imgs:
             if not alt:
-                fail(f"{where}: img missing alt")
-        for blob in p.ld:
+                problems.append(f"{where}: img missing alt")
+        if not spec["primary"] and not page.ld:
+            problems.append(f"{where}: missing JSON-LD")
+        for blob in page.ld:
             try:
                 json.loads(blob)
-            except json.JSONDecodeError as e:
-                fail(f"{where}: JSON-LD {e}")
+            except json.JSONDecodeError as exc:
+                problems.append(f"{where}: JSON-LD {exc}")
+            if not spec["primary"] and origin not in blob:
+                problems.append(f"{where}: JSON-LD does not name {origin}")
         for rx in BANNED:
             if rx.search(raw) and "750M" not in rx.pattern:
-                fail(f"{where}: banned pattern {rx.pattern}")
-
-    for title, ws in titles.items():
-        if len(ws) > 1:
-            fail(f"duplicate title {title!r}: {ws}")
-
-    robots = (ROOT / "robots.txt").read_text()
+                problems.append(f"{where}: banned pattern {rx.pattern}")
+        if not spec["primary"]:
+            if re.search(r"http-equiv\s*=\s*[\"']refresh", raw, re.I):
+                problems.append(f"{where}: meta refresh is a redirect, not a standalone page")
+            facts = BodyFacts()
+            facts.feed(raw)
+            if not any(href.startswith("https://autonomy-ladder.io/") for href in facts.hrefs):
+                problems.append(f"{where}: does not link to autonomy-ladder.io")
+    robots_path = root / "robots.txt"
+    sitemap_path = root / "sitemap.xml"
+    llms_path = root / "llms.txt"
+    full_path = root / "llms-full.txt"
+    for crawl in (robots_path, sitemap_path, llms_path, full_path):
+        if not crawl.is_file():
+            problems.append(f"{host}: missing {crawl.name}")
+            return problems, locs, titles, len(pages)
+    robots = robots_path.read_text(encoding="utf-8")
     for bot in ALLOW_BOTS:
         if not re.search(rf"User-agent: {bot}\nAllow: /\n", robots):
-            fail(f"robots.txt does not allow {bot}")
+            problems.append(f"{host} robots.txt does not allow {bot}")
     for bot in BLOCK_BOTS:
         if not re.search(rf"User-agent: {bot}\nDisallow: /\n", robots):
-            fail(f"robots.txt does not block training crawler {bot}")
-    if "Sitemap: https://autonomy-ladder.io/sitemap.xml" not in robots:
-        fail("robots.txt does not list the sitemap")
-    sm = (ROOT / "sitemap.xml").read_text()
-    sm_locs = set(re.findall(r"<loc>(.*?)</loc>", sm))
+            problems.append(f"{host} robots.txt does not block training crawler {bot}")
+    sitemap_line = f"Sitemap: {origin}/sitemap.xml"
+    if sitemap_line not in robots:
+        problems.append(f"{host} robots.txt does not list {sitemap_line}")
+    sm_locs = set(re.findall(r"<loc>(.*?)</loc>", sitemap_path.read_text(encoding="utf-8")))
     for agent, url, pattern in sitemap_robots_conflicts(robots, sm_locs):
-        fail(f"sitemap URL {url} matches robots.txt Disallow: {pattern} for {agent}")
+        problems.append(f"{host} sitemap URL {url} matches robots.txt Disallow: {pattern} for {agent}")
     if sm_locs != locs:
-        fail(f"sitemap mismatch missing {sorted(locs - sm_locs)} extra {sorted(sm_locs - locs)}")
-    llms = (ROOT / "llms.txt").read_text()
-    full = (ROOT / "llms-full.txt").read_text()
+        problems.append(f"{host} sitemap mismatch missing {sorted(locs - sm_locs)} extra {sorted(sm_locs - locs)}")
+    llms = llms_path.read_text(encoding="utf-8")
+    full = full_path.read_text(encoding="utf-8")
     if not llms.startswith("# ") or not full.startswith("# "):
-        fail("llms files must start with an H1")
+        problems.append(f"{host} llms files must start with an H1")
     if "llms-full.txt" not in llms:
-        fail("llms.txt does not link llms-full.txt")
+        problems.append(f"{host} llms.txt does not link llms-full.txt")
     for url in locs:
         if url not in llms:
-            fail(f"llms.txt missing {url}")
+            problems.append(f"{host} llms.txt missing {url}")
         if url not in full:
-            fail(f"llms-full.txt missing {url}")
+            problems.append(f"{host} llms-full.txt missing {url}")
     for rx in BANNED:
         if rx.search(llms) or rx.search(full) or rx.search(robots):
-            fail(f"crawl file matches {rx.pattern}")
-    pricing = (ROOT / "pricing" / "index.html").read_text()
+            problems.append(f"{host} crawl file matches {rx.pattern}")
+    return problems, locs, titles, len(pages)
+
+
+def main():
+    errors.clear()
+    titles = {}
+    counts = []
+    for spec in HOSTS:
+        problems, _locs, host_titles, count = check_host(spec)
+        for msg in problems:
+            fail(msg)
+        counts.append(f"{count} on {urlsplit(spec['origin']).netloc}")
+        for title, where in host_titles.items():
+            titles.setdefault(title, []).extend(where)
+    for title, where in titles.items():
+        if len(where) > 1:
+            fail(f"duplicate title {title!r}: {where}")
+    for msg in check_lead_forms():
+        fail(msg)
+    pricing = (ROOT / "pricing" / "index.html").read_text(encoding="utf-8")
     if '"@type": "Product"' not in pricing or '"price": "0"' not in pricing:
         fail("pricing page missing the $0 Product offers")
     # The only paid offer is the $49 Scored Diagnostic + Board Brief (live
@@ -385,11 +571,13 @@ def main():
     for rel, html in (("product/index.html", product), ("pricing/index.html", pricing)):
         for msg in paid_diagnostic_errors(rel, html):
             fail(msg)
+    pages = sum(1 for _spec in HOSTS for _p in _host_pages(_spec))
     if errors:
         print("\n".join(errors))
         return 1
-    print(f"all checks passed: {len(pages)} pages")
+    print(f"all checks passed: {pages} pages ({', '.join(counts)})")
     return 0
+
 
 
 if __name__ == "__main__":

@@ -240,5 +240,41 @@ class PaidDiagnosticTests(unittest.TestCase):
             self.assertEqual(check_seo.paid_diagnostic_errors(rel, html), [])
 
 
+class AliasAndFormTests(unittest.TestCase):
+    def test_direct_kit_post_fails(self):
+        html = """
+        <form action="https://app.kit.com/forms/9506738/subscriptions" method="post">
+          <input name="email_address" type="email">
+        </form>
+        """
+        errs = check_seo.lead_form_problems("fixture", html)
+        self.assertTrue(any("Kit" in err for err in errs))
+
+    def test_padding_pattern_is_required(self):
+        html = """
+        <form action="/api/leads" method="post">
+          <input id="name" name="name" type="text" required pattern=".*" aria-describedby="name-error">
+          <p class="field-error" id="name-error" role="alert"></p>
+          <input id="email" name="email" type="email" required pattern=".*" aria-describedby="email-error">
+          <p class="field-error" id="email-error" role="alert"></p>
+          <input id="company" name="company" type="text" required pattern=".*" aria-describedby="company-error">
+          <p class="field-error" id="company-error" role="alert"></p>
+          <input id="role" name="role" type="text" required pattern=".*" aria-describedby="role-error">
+          <p class="field-error" id="role-error" role="alert"></p>
+          <input id="firm_type" name="firm_type" type="text" required pattern=".*" aria-describedby="firm_type-error">
+          <p class="field-error" id="firm_type-error" role="alert"></p>
+          <select id="interest" name="interest" required aria-describedby="interest-error"></select>
+          <p class="field-error" id="interest-error" role="alert"></p>
+        </form>
+        <script src="/assets/form-validate.js"></script>
+        """
+        errs = check_seo.lead_form_problems("fixture", html)
+        self.assertTrue(any("whitespace" in err for err in errs))
+
+    def test_three_hosts_and_required_fields(self):
+        code = check_seo.main()
+        self.assertEqual(code, 0, "\n".join(check_seo.errors))
+
+
 if __name__ == "__main__":
     unittest.main()
