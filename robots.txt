@@ -32,6 +32,9 @@ Disallow: /
 User-agent: Applebot-Extended
 Disallow: /
 
+User-agent: Googlebot
+Allow: /
+
 User-agent: Bingbot
 Allow: /
 
