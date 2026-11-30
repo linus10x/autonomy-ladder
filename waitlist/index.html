@@ -40,20 +40,31 @@
   <main id="main-content">
     <div class="hero">
       <p class="kicker">Waitlist</p>
-      <h1>Leave an email. That is the signup.</h1>
-      <p class="lede">This form posts to Kit form 9506738, the same endpoint as the forms on the home page and the diagnostic. Kit sends a confirm link. There is no account to create and no card to enter.</p>
+      <h1>Name, company, and email. That is the signup.</h1>
+      <p class="lede">This form is checked here, then forwarded to Kit form 9506738. Kit sends a confirm link. There is no account to create and no card to enter.</p>
     </div>
     <section>
-      <form class="cap-form" id="capForm" action="https://app.kit.com/forms/9506738/subscriptions" method="post">
+      <form class="cap-form" id="capForm" action="/api/subscribe" method="post" accept-charset="utf-8">
         <input type="hidden" name="success_url" value="https://autonomy-ladder.io/thank-you?subscribed=1">
         <input type="hidden" name="fields[source]" value="waitlist">
-        <div class="cap-field full">
+        <div class="cap-field">
+          <label for="cap-name">Name</label>
+          <input type="text" id="cap-name" name="first_name" autocomplete="name" required maxlength="120" pattern="(?=\S)(?=.*\S$)(?=.*\p{L}).+" aria-describedby="cap-name-error">
+          <p class="field-error" id="cap-name-error" role="alert" hidden></p>
+        </div>
+        <div class="cap-field">
           <label for="cap-email">Email</label>
-          <input type="email" id="cap-email" name="email_address" autocomplete="email" inputmode="email" required>
+          <input type="email" id="cap-email" name="email_address" autocomplete="email" inputmode="email" required maxlength="120" pattern="[^\s@]+@[^\s@]+\.[^\s@]+" aria-describedby="cap-email-error">
+          <p class="field-error" id="cap-email-error" role="alert" hidden></p>
+        </div>
+        <div class="cap-field full">
+          <label for="cap-company">Company</label>
+          <input type="text" id="cap-company" name="fields[company]" autocomplete="organization" required maxlength="120" pattern="(?=\S)(?=.*\S$)(?=.*\p{L}).+" aria-describedby="cap-company-error">
+          <p class="field-error" id="cap-company-error" role="alert" hidden></p>
         </div>
         <div class="cap-field">
           <label for="cap-role">Your role</label>
-          <select id="cap-role" name="fields[role]" required>
+          <select id="cap-role" name="fields[role]" required aria-describedby="cap-role-error">
             <option value="" disabled selected>Select</option>
             <option>CTO / CIO</option>
             <option>Chief AI Officer</option>
@@ -63,19 +74,23 @@
             <option>Board member / Advisor</option>
             <option value="Other">Other</option>
           </select>
+          <p class="field-error" id="cap-role-error" role="alert" hidden></p>
+          <input class="cap-other" type="text" id="cap-role-other" placeholder="Please specify your role" aria-label="Specify your role" maxlength="80" pattern="(?=\S)(?=.*\S$)(?=.*\p{L}).+" aria-describedby="cap-role-other-error" hidden>
+          <p class="field-error" id="cap-role-other-error" role="alert" hidden></p>
         </div>
         <div class="cap-field">
           <label for="cap-plan">Which row</label>
-          <select id="cap-plan" name="fields[plan]" required>
+          <select id="cap-plan" name="fields[plan]" required aria-describedby="cap-plan-error">
             <option value="" disabled selected>Select</option>
             <option>Free self-score</option>
             <option>Builder plan</option>
             <option>Operator plan</option>
           </select>
+          <p class="field-error" id="cap-plan-error" role="alert" hidden></p>
         </div>
         <div class="cap-field full">
           <label for="cap-firm">Firm type</label>
-          <select id="cap-firm" name="fields[firm_type]" required>
+          <select id="cap-firm" name="fields[firm_type]" required aria-describedby="cap-firm-error">
             <option value="" disabled selected>Select</option>
             <option>Bank / capital markets</option>
             <option>Asset / wealth manager</option>
@@ -85,9 +100,37 @@
             <option>Insurer / health payer</option>
             <option value="Other regulated">Other regulated</option>
           </select>
+          <p class="field-error" id="cap-firm-error" role="alert" hidden></p>
+          <input class="cap-other" type="text" id="cap-firm-other" placeholder="Please specify your firm type" aria-label="Specify your firm type" maxlength="80" pattern="(?=\S)(?=.*\S$)(?=.*\p{L}).+" aria-describedby="cap-firm-other-error" hidden>
+          <p class="field-error" id="cap-firm-other-error" role="alert" hidden></p>
         </div>
         <button type="submit">Join the waitlist</button>
       </form>
+      <script>
+        (function(){
+          var form=document.getElementById("capForm");
+          var pairs=[["cap-role","cap-role-other","Other","role"],["cap-firm","cap-firm-other","Other regulated","firm_type"]];
+          pairs.forEach(function(p){
+            var sel=document.getElementById(p[0]), oth=document.getElementById(p[1]);
+            sel.addEventListener("change",function(){
+              var isOther=sel.value===p[2];
+              oth.hidden=!isOther; oth.required=isOther;
+              if(!isOther){oth.value="";}
+            });
+          });
+          form.addEventListener("submit",function(){
+            pairs.forEach(function(p){
+              var sel=document.getElementById(p[0]), oth=document.getElementById(p[1]);
+              if(sel.value===p[2] && oth.value && oth.value===oth.value.trim()){
+                sel.removeAttribute("name");
+                var h=document.createElement("input");
+                h.type="hidden"; h.name="fields["+p[3]+"]"; h.value=oth.value;
+                form.appendChild(h);
+              }
+            });
+          });
+        })();
+      </script>
       <p class="note" style="margin-top:16px">Double opt-in: one email to confirm. The home page says the list is not sold. If the mail does not arrive, the thank-you page points at kunjar@northtexascapitalinvestments.com.</p>
       <p class="plain"><a href="https://autonomy-ladder.io/assessment">Or skip the list and run the self-score.</a></p>
     </section>
@@ -96,6 +139,7 @@
     <p class="fineprint">Reference framework, not legal advice. No postal address. © 2026.</p>
   </footer>
 </div>
+<script src="/assets/form-validate.js" defer></script>
 <script src="/assets/collect.js" defer></script>
 </body>
 </html>

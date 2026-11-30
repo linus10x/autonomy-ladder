@@ -1,26 +1,12 @@
 /**
- * Worker entry: POST /api/leads → KV LEADS; everything else → static assets.
- * Form posts keep the 303 to /thank-you; JSON posts return 200 {ok,id}.
+ * Worker entry: POST /api/leads → KV LEADS; POST /api/subscribe → Kit after checks.
+ * Alias hosts are served from sites/ by Host. Form posts keep the 303 to /thank-you;
+ * JSON posts return 200 {ok,id}.
  */
 
-const MAX = {
-  name: 120,
-  email: 120,
-  role: 80,
-  firm_type: 80,
-  interest: 80,
-  notes: 1000,
-  source: 40,
-};
-
-const INTERESTS = new Set([
-  "self-score",
-  "libraries",
-  "builder",
-  "operator",
-  "services",
-  "unsure",
-]);
+import { clientError, validateLead } from "../shared/lead-fields.js";
+import { handleSubscribe } from "../shared/subscribe-handler.js";
+import { serveStatic } from "../shared/host-route.js";
 
 function bad(status, message) {
   return new Response(JSON.stringify({ ok: false, error: message }), {
@@ -70,6 +56,7 @@ export function notifyOwner(env, ctx, record) {
         fields: {
           name: record.name,
           email: record.email,
+          company: record.company,
           role: record.role,
           firm_type: record.firm_type,
           interest: record.interest,
@@ -81,12 +68,6 @@ export function notifyOwner(env, ctx, record) {
     .catch(() => null);
   if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(p);
   return true;
-}
-
-function clip(value, n) {
-  return String(value || "")
-    .trim()
-    .slice(0, n);
 }
 
 const MIN_FILL_MS = 3000; // a person can't fill this in and submit faster
@@ -144,23 +125,9 @@ export async function handleLeads(request, env, ctx) {
     return bad(400, "Could not read the form.");
   }
 
-  const name = clip(data.name, MAX.name);
-  const email = clip(data.email, MAX.email).toLowerCase();
-  const role = clip(data.role, MAX.role);
-  const firm_type = clip(data.firm_type, MAX.firm_type);
-  const interest = clip(data.interest, MAX.interest);
-  const notes = clip(data.notes, MAX.notes);
-  const source = clip(data.source, MAX.source) || "leads";
-
-  if (!email || !interest) {
-    return bad(400, "Email and interest are required.");
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return bad(400, "Email looks invalid.");
-  }
-  if (!INTERESTS.has(interest)) {
-    return bad(400, "Unknown interest.");
-  }
+  const parsed = validateLead(data);
+  if (!parsed.ok) return clientError(400, Object.values(parsed.errors)[0], parsed.errors, wantsJson);
+  const { name, email, role, firm_type, company, interest, notes, source } = parsed.record;
 
   const id = crypto.randomUUID();
   const created_at = new Date().toISOString();
@@ -169,6 +136,7 @@ export async function handleLeads(request, env, ctx) {
     created_at,
     name,
     email,
+    company,
     role,
     firm_type,
     interest,
@@ -192,14 +160,15 @@ export async function handleLeads(request, env, ctx) {
     }
     if (env.DB) {
       await env.DB.prepare(
-        `INSERT INTO leads (id, created_at, name, email, role, firm_type, interest, notes, source)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO leads (id, created_at, name, email, company, role, firm_type, interest, notes, source)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
         .bind(
           id,
           created_at,
           name,
           email,
+          company,
           role,
           firm_type,
           interest,
@@ -223,12 +192,11 @@ export async function handleLeads(request, env, ctx) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname === "/api/leads") {
-      if (request.method === "POST") {
-        return handleLeads(request, env, ctx);
-      }
-      return bad(405, "POST a lead to this URL.");
+    if (url.pathname === "/api/leads" || url.pathname === "/api/subscribe") {
+      if (request.method !== "POST") return bad(405, "POST a form to this URL.");
+      if (url.pathname === "/api/subscribe") return handleSubscribe(request, env);
+      return handleLeads(request, env, ctx);
     }
-    return env.ASSETS.fetch(request);
+    return serveStatic(request, env);
   },
 };

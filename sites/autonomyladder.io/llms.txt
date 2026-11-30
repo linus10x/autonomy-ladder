@@ -1,0 +1,35 @@
+# Autonomy Ladder board diagnostic
+
+> A seven-question self-score for boards. The tier follows the weakest control. The interactive diagnostic and the $49 brief stay on https://autonomy-ladder.io/. This host is not a redirect.
+
+Full page text: https://autonomyladder.io/llms-full.txt
+
+## Pages
+
+- [Board diagnostic](https://autonomyladder.io/): what the seven-question diagnostic is for, and what the $49 board brief is.
+
+## How the score is read
+
+- Seven questions, about two minutes, computed in the browser.
+- The tier is the lower of the rounded average and one step above the weakest answer, capped at A4.
+- A high average does not erase a low answer.
+- It is a self-score, not an examination and not a certification.
+
+## Price
+
+- The self-score is free.
+- The Scored Diagnostic + Board Brief is $49, one time, credited in full toward a Step 1 Diagnostic engagement.
+- Operator is a plan and is not on sale. No price is listed for it.
+- The payment link is on https://autonomy-ladder.io/pricing. This host does not take card details.
+
+## On the main site
+
+- [Run the diagnostic](https://autonomy-ladder.io/assessment)
+- [Pricing](https://autonomy-ladder.io/pricing)
+- [Framework levels](https://autonomy-ladder.com/)
+- [Follow-up form](https://autonomy-ladder.io/leads): name, email, company, role, and firm type are required.
+
+## Not on this host
+
+- No customer names, no testimonials, and no usage counts.
+- No street address.
