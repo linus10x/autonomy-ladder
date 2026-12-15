@@ -127,3 +127,6 @@ function page({ url = "https://autonomy-ladder.io/assessment", referrer = "", st
   assert.equal(cleanReferrer(""), "");
 }
 console.log("collect beacon: all tests passed");
+
+// Page coverage: Cloudflare beacon on every page and data-event on every Calendly link.
+await import("./tracking-coverage.test.mjs");
