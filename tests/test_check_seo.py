@@ -166,6 +166,36 @@ Disallow: /pricing
             found, [("Googlebot", "https://autonomy-ladder.io/pricing", "/pricing")]
         )
 
+    def test_trailing_star_group_combines_with_named_group(self):
+        robots = """
+User-agent: Googlebot
+Allow: /
+
+User-agent: Googlebot*
+Disallow: /pricing
+"""
+        found = conflicts(
+            robots, ["https://autonomy-ladder.io/pricing"], agents=["Googlebot"]
+        )
+        self.assertEqual(
+            found, [("Googlebot", "https://autonomy-ladder.io/pricing", "/pricing")]
+        )
+
+    def test_version_suffix_group_combines_with_named_group(self):
+        robots = """
+User-agent: googlebot
+Allow: /
+
+User-agent: Googlebot/1.2
+Disallow: /pricing
+"""
+        found = conflicts(
+            robots, ["https://autonomy-ladder.io/pricing"], agents=["Googlebot"]
+        )
+        self.assertEqual(
+            found, [("Googlebot", "https://autonomy-ladder.io/pricing", "/pricing")]
+        )
+
     def test_live_sitemap_urls_are_allowed_for_indexing_crawlers(self):
         robots = (ROOT / "robots.txt").read_text(encoding="utf-8")
         urls = re.findall(

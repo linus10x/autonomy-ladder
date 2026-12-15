@@ -189,9 +189,27 @@ def paid_diagnostic_errors(where, html):
     return problems
 
 
-def parse_robots(text):
-    """Map a lowercased user-agent to its Allow and Disallow rules.
+def normalize_agent(token):
+    """Normalize a robots.txt user-agent token the way Google matches it.
 
+    Matching is case-insensitive. A trailing '*' and a '/version' suffix are
+    ignored, so 'Googlebot*', 'Googlebot/1.2' and 'googlebot' are the same
+    crawler. The catch-all '*' stays '*'.
+    """
+    token = token.strip().lower()
+    if token == "*":
+        return "*"
+    token = token.rstrip("*")
+    token = token.split("/", 1)[0].strip()
+    return token or "*"
+
+
+def parse_robots(text):
+    """Map a normalized user-agent to its Allow and Disallow rules.
+
+    Names are normalized the way Google matches them: case-insensitive, with a
+    trailing '*' and any '/version' suffix ignored. So 'Googlebot*',
+    'Googlebot/1.2' and 'googlebot' share one group and their rules combine.
     A Sitemap line does not end a group. Google ignores it while parsing groups,
     so user-agent lines with no Allow or Disallow between them share rules.
     """
@@ -220,7 +238,7 @@ def parse_robots(text):
                 rules = []
                 started = False
             if value:
-                agents.append(value.lower())
+                agents.append(normalize_agent(value))
         elif key in ("allow", "disallow"):
             if not agents:
                 continue
@@ -279,7 +297,8 @@ def sitemap_robots_conflicts(robots_text, urls, agents=None):
     """Return (agent, url, pattern) when an indexing crawler cannot fetch a sitemap URL.
 
     Training-crawler groups are not consulted. A named agent uses its own group
-    when the file has one, and the '*' group otherwise. An empty specific group
+    when the file has one, including groups written as 'Googlebot*' or
+    'Googlebot/1.2', and the '*' group otherwise. An empty specific group
     allows the URL and does not inherit '*', matching Google's robots.txt parser.
     """
     if agents is None:
@@ -289,7 +308,7 @@ def sitemap_robots_conflicts(robots_text, urls, agents=None):
     for url in sorted(set(urls)):
         target = _url_target(url)
         for agent in agents:
-            rules = groups.get(agent.lower())
+            rules = groups.get(normalize_agent(agent))
             if rules is None:
                 rules = groups.get("*", [])
             pattern = blocking_disallow(rules, target)
