@@ -4,11 +4,8 @@ import worker from "../workers/leads.js";
 
 const kv = () => { const m = new Map(); return { m, async put(k, v) { m.set(k, v); } }; };
 const req = (body) => new Request("https://autonomy-ladder.io/api/leads", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-const good = { name: "Pat", email: "pat@example.com" };
-
-// find a valid interest from the source
-const src = (await import("node:fs")).readFileSync(new URL("../workers/leads.js", import.meta.url), "utf8");
-const interest = src.match(/INTERESTS = new Set\(\[\s*"([^"]+)"/)[1];
+const good = { name: "Pat", email: "pat@example.com", role: "CTO", firm_type: "Bank", company: "Example Bank" };
+const interest = "self-score";
 
 // stored then notified
 {

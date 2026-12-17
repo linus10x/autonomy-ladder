@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import worker from "../workers/leads.js";
 
 const kv = () => { const m = new Map(); const o = new Map(); return { m, o, async put(k, v, opt) { m.set(k, v); o.set(k, opt); } }; };
-const good = { name: "Pat", email: "pat@example.com", interest: "self-score" };
+const good = { name: "Pat", email: "pat@example.com", role: "CTO", firm_type: "Bank", company: "Example Bank", interest: "self-score" };
 const GEO = "მინდოდა ვიცოდე თქვენი ფასი";
 
 async function run(body) {

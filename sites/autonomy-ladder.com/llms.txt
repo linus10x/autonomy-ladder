@@ -1,0 +1,31 @@
+# Autonomy Ladder framework
+
+> What A0 through A4 mean. The self-score, the libraries, and pricing stay on https://autonomy-ladder.io/. This host is not a redirect.
+
+Full page text: https://autonomy-ladder.com/llms-full.txt
+
+## Pages
+
+- [Framework](https://autonomy-ladder.com/): A0 through A4 as write authority. The weakest control caps the tier.
+
+## Levels
+
+- A0 Informational: the agent reads and recommends. No write authority.
+- A1 Assisted: the agent drafts. A person approves every write.
+- A2 Delegated: the agent writes inside a hard envelope. Sampled review, plus every out-of-envelope decision.
+- A3 Supervised Autonomous: in-scope writes, a non-overridable sovereign veto, and a live audit ledger.
+- A4 Production Autonomous: A3 plus agents coordinating and an operator-validated escalation path.
+
+## On the main site
+
+- [Home](https://autonomy-ladder.io/): the six verticals and the ladder.
+- [Docs](https://autonomy-ladder.io/docs): the same levels, the scoring rule, and the library list.
+- [Libraries](https://autonomy-ladder.io/libraries): six open libraries. Reference code, not a certification.
+- [Assessment](https://autonomy-ladder.io/assessment): the seven-question self-score.
+- [Pricing](https://autonomy-ladder.io/pricing): free rows at $0. The Scored Diagnostic + Board Brief is $49 once. Operator is a plan.
+
+## Not on this host
+
+- No customer names, no testimonials, and no usage counts.
+- No checkout. The only paid price is the $49 item on the main pricing page.
+- No street address.

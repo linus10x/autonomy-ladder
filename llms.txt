@@ -64,4 +64,13 @@ Built by Kunjar Bhaduri. Level names and library DOIs below are the ones on the 
 
 ## Lead capture
 
-https://autonomy-ladder.io/leads stores a follow-up request at /api/leads when Cloudflare storage is bound. No automatic email from that form.
+https://autonomy-ladder.io/leads stores a follow-up request at /api/leads when Cloudflare storage is bound. Name, email, company, role, firm type, and interest are required. Empty values and values with a space at either end are rejected before anything is stored. No automatic email from that form.
+
+The diagnostic, services, and waitlist forms post to /api/subscribe, which runs the same required-field check and then forwards to Kit form 9506738.
+
+## Other hosts
+
+These are standalone sites in this repo, not redirects:
+
+- https://autonomy-ladder.com/ explains A0 through A4.
+- https://autonomyladder.io/ explains the board diagnostic.

@@ -1,0 +1,21 @@
+# Autonomy Ladder board diagnostic
+
+Page: https://autonomyladder.io/
+
+This host explains the diagnostic a board can read. It is a standalone page. It does not redirect to autonomy-ladder.io, and it does not run the scorer. The seven questions are on https://autonomy-ladder.io/assessment.
+
+The question the page is built around is who can stop an agent, and whether a past decision can be reconstructed. The diagnostic places a program on A0 through A4 before that question shows up in a board pack.
+
+Seven questions take about two minutes. The score is computed in the browser. Answers are not sent unless the reader chooses to email the brief. The tier is the lower of the rounded average and one step above the weakest answer, capped at A4. A strong average does not cancel a weak control. The result is a self-score, not an examination and not a certification.
+
+The rungs are A0 Informational, A1 Assisted, A2 Delegated, A3 Supervised Autonomous, and A4 Production Autonomous. The level guide is https://autonomy-ladder.com/.
+
+The self-score is free. The Scored Diagnostic + Board Brief is $49, one time: the scored tier against the peer band for the firm type, plus the one-page brief written for the board. The full $49 is credited toward a Step 1 Diagnostic engagement. Operator is marked Plan, has no listed price, and is not on sale. Card details are entered on Stripe's hosted page, linked from https://autonomy-ladder.io/pricing. This host does not collect payment data.
+
+The brief is the one the main site describes for a board: the override question, the audit-chain question, and the deadline that applies. The services page describes the fixed-scope read that can follow. The main site says it takes calls from PE operating partners, founder-principals, and CTOs at regulated firms.
+
+The six verticals are private capital, commercial real estate, financial services, banking, payments, and healthcare payer. The libraries are public reference code, not a production control.
+
+A follow-up without the score uses https://autonomy-ladder.io/leads. Name, email, company, role, and firm type are required. An empty submit is rejected.
+
+Built by Kunjar Bhaduri. Reference framework, not legal advice. No postal address.

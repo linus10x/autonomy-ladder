@@ -39,6 +39,8 @@ permissively licensed, and DOI-archived on Zenodo.
 ## Page inventory
 
 ```
+sites/autonomy-ladder.com/   standalone A0–A4 explainer for autonomy-ladder.com
+sites/autonomyladder.io/     standalone board-diagnostic page for autonomyladder.io
 index.html             Home: the six co-equal verticals, the ladder, positioning
 product/index.html     /product: what is live (self-score, libraries) and what is not
 pricing/index.html     /pricing: free tier at $0; Builder and Operator marked Plan
@@ -68,7 +70,11 @@ scorer is inline vanilla JS. There is no bundler, no framework, no node_modules.
 
 Hosted on **Cloudflare Pages**, Git-connected. **Push to `main` → auto-deploy to
 production** (`autonomy-ladder.io`). No build command; the output directory is the
-repo root. `autonomy-ladder.com` 301-redirects to `.io`.
+repo root. `workers/leads.js` routes by Host: `autonomy-ladder.com` serves
+`sites/autonomy-ladder.com/` (the A0–A4 explainer) and `autonomyladder.io` serves
+`sites/autonomyladder.io/` (the board diagnostic). Neither alias is a redirect.
+The Cloudflare cutover, including removing the old zone 301s, is
+`ops/alias-domains-go-live.md`.
 
 Because a push to `main` ships straight to production, validate before pushing:
 HTML well-formed (no broken tags), all internal links and the six library links

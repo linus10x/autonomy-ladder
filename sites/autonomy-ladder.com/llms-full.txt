@@ -1,0 +1,29 @@
+# Autonomy Ladder framework
+
+Page: https://autonomy-ladder.com/
+
+This host explains the Autonomy Ladder. It is a standalone page. It does not redirect to autonomy-ladder.io. The self-score, the six libraries, and the pricing page remain on that site, linked as ordinary URLs.
+
+The ladder names write authority. A more capable model does not by itself move a program up a rung.
+
+A0 Informational. The agent reads and recommends and has no write authority. The reader is looking at advice.
+
+A1 Assisted. The agent drafts and a person approves every write.
+
+A2 Delegated. The agent writes inside a hard envelope. People review a sample, and they review every decision outside the envelope.
+
+A3 Supervised Autonomous. In-scope writes proceed. A sovereign veto sits outside the agent and the agent cannot override it. An audit ledger is live. People handle exceptions.
+
+A4 Production Autonomous. A3, plus agents coordinating with each other and an escalation path an operator has validated. Naming the rung is not a claim that a program sits there.
+
+The main site calls the step from A2 to A3 the regulator-visible boundary and does not treat that label as a legal opinion. This page does not add one.
+
+The diagnostic asks seven questions. The tier is the lower of the rounded average and one step above the weakest answer, capped at A4. A high average does not erase a low answer. The result is a self-score, not an examination and not a certification.
+
+The six verticals are private capital, commercial real estate, financial services, banking, payments, and healthcare payer. Their libraries are public reference code, DOI-archived, and not deployed production controls.
+
+The free self-score and the libraries cost nothing. The Scored Diagnostic + Board Brief is $49, one time, on https://autonomy-ladder.io/pricing and that amount is credited in full toward a Step 1 Diagnostic engagement. Operator is a plan and is not on sale.
+
+Follow-up goes through https://autonomy-ladder.io/leads, which requires a name, an email, a company, a role, and a firm type.
+
+Built by Kunjar Bhaduri. Reference framework, not legal advice. No postal address.

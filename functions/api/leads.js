@@ -3,30 +3,13 @@
  *
  * Bindings (Cloudflare Pages):
  *   LEADS — KV namespace (preferred)
- *   DB    — D1 with table `leads` (optional)
+ *   DB    — D1 with table `leads` (optional; the insert includes `company`)
  *
- * Kit waitlist forms stay separate. This path is for buyers who want a stored
- * request without the Kit confirm mail. If neither binding is set, returns 503.
+ * Kit waitlist forms post to /api/subscribe, which checks the same required
+ * fields before forwarding. If neither binding is set, this path returns 503.
  */
 
-const MAX = {
-  name: 120,
-  email: 120,
-  role: 80,
-  firm_type: 80,
-  interest: 80,
-  notes: 1000,
-  source: 40,
-};
-
-const INTERESTS = new Set([
-  "self-score",
-  "libraries",
-  "builder",
-  "operator",
-  "services",
-  "unsure",
-]);
+import { clientError, validateLead } from "../../shared/lead-fields.js";
 
 function bad(status, message) {
   return new Response(JSON.stringify({ ok: false, error: message }), {
@@ -46,12 +29,6 @@ function ok(id) {
       "cache-control": "no-store",
     },
   });
-}
-
-function clip(value, n) {
-  return String(value || "")
-    .trim()
-    .slice(0, n);
 }
 
 const MIN_FILL_MS = 3000; // a person can't fill this in and submit faster
@@ -97,35 +74,22 @@ async function keepSpam(env, record, reasons, metaKey) {
 export async function onRequestPost(context) {
   const { request, env } = context;
   const ctype = request.headers.get("content-type") || "";
+  const wantsJson = ctype.includes("application/json");
   let data;
   try {
-    if (ctype.includes("application/json")) {
+    if (wantsJson) {
       data = await request.json();
     } else {
       const form = await request.formData();
       data = Object.fromEntries(form.entries());
     }
   } catch {
-    return bad(400, "Could not read the form.");
+    return clientError(400, "Could not read the form.", {}, wantsJson);
   }
 
-  const name = clip(data.name, MAX.name);
-  const email = clip(data.email, MAX.email).toLowerCase();
-  const role = clip(data.role, MAX.role);
-  const firm_type = clip(data.firm_type, MAX.firm_type);
-  const interest = clip(data.interest, MAX.interest);
-  const notes = clip(data.notes, MAX.notes);
-  const source = clip(data.source, MAX.source) || "leads";
-
-  if (!email || !interest) {
-    return bad(400, "Email and interest are required.");
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return bad(400, "Email looks invalid.");
-  }
-  if (!INTERESTS.has(interest)) {
-    return bad(400, "Unknown interest.");
-  }
+  const parsed = validateLead(data);
+  if (!parsed.ok) return clientError(400, Object.values(parsed.errors)[0], parsed.errors, wantsJson);
+  const { name, email, role, firm_type, company, interest, notes, source } = parsed.record;
 
   const id = crypto.randomUUID();
   const created_at = new Date().toISOString();
@@ -134,6 +98,7 @@ export async function onRequestPost(context) {
     created_at,
     name,
     email,
+    company,
     role,
     firm_type,
     interest,
@@ -156,14 +121,15 @@ export async function onRequestPost(context) {
     }
     if (env.DB) {
       await env.DB.prepare(
-        `INSERT INTO leads (id, created_at, name, email, role, firm_type, interest, notes, source)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO leads (id, created_at, name, email, company, role, firm_type, interest, notes, source)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
         .bind(
           id,
           created_at,
           name,
           email,
+          company,
           role,
           firm_type,
           interest,
