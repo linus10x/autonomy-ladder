@@ -19,6 +19,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: SEO and AI crawl files
         run: python3 tools/check_seo.py
+      - name: SEO checker tests
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
       - name: Lead form tests
         run: |
           node tests/leads-notify.test.mjs
