@@ -30,3 +30,4 @@ jobs:
           node tests/subscribe.test.mjs
           node tests/host-route.test.mjs
           node tests/collect-beacon.test.mjs
+          node tests/calendly-duration.test.mjs

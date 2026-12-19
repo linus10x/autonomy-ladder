@@ -74,7 +74,7 @@ assert.ok(calendly >= 9, "expected at least 9 Calendly links, found " + calendly
   });
   const names = ["cta_book_pricing", "cta_book_services", "cta_book_whitepaper"];
   for (const ev of names) {
-    const a = { nodeType: 1, tagName: "A", getAttribute: (k) => (k === "data-event" ? ev : k === "href" ? "https://calendly.com/kunjarbhaduri/intro" : null), parentNode: null };
+    const a = { nodeType: 1, tagName: "A", getAttribute: (k) => (k === "data-event" ? ev : k === "href" ? "https://calendly.com/kunjarbhaduri/new-meeting-1" : null), parentNode: null };
     (listeners.click || []).forEach((fn) => fn({ target: a }));
   }
   const events = sent.map((s) => s.event);
